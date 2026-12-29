@@ -1,0 +1,59 @@
+{
+  "name": "TideMark Starter Lite: Public Business RSS to Clean CSV",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "starter-0001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.bbci.co.uk/news/business/rss.xml"
+      },
+      "id": "starter-0002",
+      "name": "Fetch Public Business RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = new Set();\nconst out = [];\nfor (const item of $input.all().slice(0, 15)) {\n  const link = (item.json.link || '').trim();\n  if (!link || seen.has(link)) continue;\n  seen.add(link);\n  out.push({\n    json: {\n      pub_date: item.json.pubDate || new Date().toISOString(),\n      title: (item.json.title || '').trim(),\n      snippet: (item.json.contentSnippet || '').slice(0, 280).trim(),\n      source_url: link\n    }\n  });\n}\nreturn out;"
+      },
+      "id": "starter-0003",
+      "name": "Deduplicate & Clean",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "operation": "toFile",
+        "fileFormat": "csv",
+        "options": {
+          "fileName": "public_business_rss_lite.csv"
+        }
+      },
+      "id": "starter-0004",
+      "name": "Export Clean CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [920, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Fetch Public Business RSS", "type": "main", "index": 0 }]]
+    },
+    "Fetch Public Business RSS": {
+      "main": [[{ "node": "Deduplicate & Clean", "type": "main", "index": 0 }]]
+    },
+    "Deduplicate & Clean": {
+      "main": [[{ "node": "Export Clean CSV", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
